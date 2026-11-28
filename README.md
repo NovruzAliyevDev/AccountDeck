@@ -72,7 +72,7 @@ the account with the most room left.
 
 Sharing sessions puts every account's conversations in one list. If you would rather keep, say,
 work and personal fully apart, but still share the instructions that are not about either, use
-**Spaces** (Windows for now). A space is a Claude Desktop account plus a Claude Code account, with its own
+**Spaces**. A space is a Claude Desktop account plus a Claude Code account, with its own
 conversations, file history and prompt history. Switching a space switches all of it at once.
 
 **Settings > Set up spaces…** opens a one-time guide:
@@ -95,7 +95,7 @@ After that:
 | Switch space | **Switch** on the space at the top of the Accounts tab, or from the tray icon. |
 | Continue a conversation in the other space | **Conversations…** on the Spaces bar, find it (search by title, first prompt, folder or space), then **Bring to …** or **Send to …**. Its transcript, file history, to-dos, prompt history and Claude Desktop sidebar entry move; the project's memory stays. |
 | Change what is shared | **Settings > Change spaces and what they share…** |
-| Undo it all | **Settings > Turn off spaces…** puts every conversation back together. Anything that would overwrite something (such as each space's own copy of settings) is left in `%LOCALAPPDATA%\AccountDeck\spaces` and listed in the Activity tab. |
+| Undo it all | **Settings > Turn off spaces…** puts every conversation back together. Anything that would overwrite something (such as each space's own copy of settings) is left in Account Deck's data folder (`%LOCALAPPDATA%\AccountDeck\spaces` on Windows, `~/Library/Application Support/AccountDeck/spaces` on macOS) and listed in the Activity tab. |
 
 Good to know:
 

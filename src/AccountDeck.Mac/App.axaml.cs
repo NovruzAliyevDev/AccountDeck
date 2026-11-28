@@ -116,6 +116,18 @@ public partial class App : Application
     {
         if (_tray?.Menu is not { } menu || _vm is null) return;
         menu.Items.Clear();
+        if (_vm.Spaces.Count > 0)
+        {
+            menu.Items.Add(new NativeMenuItem("Spaces") { IsEnabled = false });
+            foreach (var s in _vm.Spaces)
+            {
+                var id = s.Id;
+                var item = new NativeMenuItem(s.Name) { ToggleType = NativeMenuItemToggleType.CheckBox, IsChecked = s.IsActive };
+                item.Click += (_, _) => _ = _vm.SwitchSpaceAsync(id);
+                menu.Items.Add(item);
+            }
+            menu.Items.Add(new NativeMenuItemSeparator());
+        }
         foreach (var (section, profiles) in _vm.TrayItems)
         {
             menu.Items.Add(new NativeMenuItem(section) { IsEnabled = false });
@@ -130,11 +142,14 @@ public partial class App : Application
         }
         var open = new NativeMenuItem("Open Account Deck");
         open.Click += (_, _) => ShowWindow();
+        var hub = new NativeMenuItem("Hub…");
+        hub.Click += (_, _) => _ = _vm.OpenHubAsync();
         var refresh = new NativeMenuItem("Refresh");
         refresh.Click += (_, _) => _vm.RefreshCommand.Execute(null);
         var quit = new NativeMenuItem("Quit Account Deck");
         quit.Click += (_, _) => Quit();
         menu.Items.Add(open);
+        menu.Items.Add(hub);
         menu.Items.Add(refresh);
         menu.Items.Add(quit);
     }

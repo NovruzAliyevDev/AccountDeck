@@ -1,0 +1,157 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="AccountDeck.Mac.HubWindow"
+        Title="Account Deck - Hub" Width="1000" Height="720" MinWidth="720" MinHeight="460"
+        Background="{DynamicResource PageBrush}"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False">
+    <Grid Margin="24,18,24,18" RowDefinitions="Auto,*,Auto">
+        <StackPanel>
+            <TextBlock Text="Hub" FontSize="22" FontWeight="SemiBold" />
+            <TextBlock Classes="muted" Margin="0,4,0,10"
+                       Text="Everything Claude keeps for your accounts: conversations sorted into projects, what takes room on disk, and which folders make up each project." />
+        </StackPanel>
+
+        <TabControl Grid.Row="1" IsEnabled="{Binding IsIdle}">
+            <TabItem Header="Conversations">
+                <Grid Margin="0,10,0,0" RowDefinitions="Auto,Auto,*,Auto">
+                    <TextBlock Classes="muted" Margin="0,0,0,8"
+                               Text="This list shows every conversation saved on this Mac. Claude Desktop's sidebar shows fewer: only the ones started in Claude Desktop under the account signed in there. Removing a conversation in Claude Desktop only hides it from that list; the conversation stays here and you can still continue it with Resume. Deleting it here removes it for real (it goes to the Trash)." />
+                    <DockPanel Grid.Row="1" Margin="0,0,0,8">
+                        <ComboBox DockPanel.Dock="Right" ItemsSource="{Binding Sorts}" SelectedItem="{Binding Sort}" MinWidth="130" Margin="8,0,0,0" />
+                        <ComboBox DockPanel.Dock="Right" ItemsSource="{Binding DesktopFilters}" SelectedItem="{Binding DesktopFilter}" MinWidth="170" Margin="8,0,0,0"
+                                  ToolTip.Tip="How Claude Desktop's sidebar shows it" />
+                        <ComboBox DockPanel.Dock="Right" ItemsSource="{Binding GroupFilters}" SelectedItem="{Binding GroupFilter}" MinWidth="140" Margin="8,0,0,0"
+                                  ToolTip.Tip="Project" />
+                        <ComboBox DockPanel.Dock="Right" ItemsSource="{Binding SpaceFilters}" SelectedItem="{Binding SpaceFilter}" MinWidth="120" Margin="8,0,0,0"
+                                  ToolTip.Tip="Space" IsVisible="{Binding SpacesOn}" />
+                        <TextBox x:Name="SearchBox" Text="{Binding Search}"
+                                 Watermark="Search by title, first prompt, folder, project or space" />
+                    </DockPanel>
+
+                    <ListBox Grid.Row="2" ItemsSource="{Binding Rows}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel Margin="2,5">
+                                    <CheckBox DockPanel.Dock="Left" IsChecked="{Binding IsChecked}" VerticalAlignment="Top" Margin="0,2,10,0" />
+                                    <ItemsControl DockPanel.Dock="Right" ItemsSource="{Binding Targets}" VerticalAlignment="Center" Margin="12,0,0,0">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Button Content="{Binding Label}" Command="{Binding Command}" Margin="0,2" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding Size}" Classes="muted" FontSize="12"
+                                               VerticalAlignment="Top" MinWidth="70" TextAlignment="Right" Margin="12,2,0,0" />
+                                    <StackPanel>
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <Border Classes="pill" IsVisible="{Binding ShowSpace}">
+                                                <TextBlock Text="{Binding SpaceName}" FontSize="12" />
+                                            </Border>
+                                            <Border Classes="pill" Background="#3A5A8C">
+                                                <TextBlock Text="{Binding Group}" FontSize="12" Foreground="White" />
+                                            </Border>
+                                            <Border Classes="pill" Background="#6B5A2A" ToolTip.Tip="{Binding DesktopTip}"
+                                                    IsVisible="{Binding HasDesktopNote}">
+                                                <TextBlock Text="{Binding DesktopNote}" FontSize="12" Foreground="White" />
+                                            </Border>
+                                            <TextBlock Text="{Binding Date}" Classes="muted" FontSize="12" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                        <TextBlock Text="{Binding Text}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,4,0,0" ToolTip.Tip="{Binding Text}" />
+                                        <TextBlock Text="{Binding Detail}" Classes="muted" FontSize="12" TextTrimming="CharacterEllipsis"
+                                                   IsVisible="{Binding HasDetail}" />
+                                        <TextBlock Text="{Binding Project}" Classes="muted" FontSize="12" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <DockPanel Grid.Row="3" Margin="0,8,0,0">
+                        <Button DockPanel.Dock="Right" Content="Delete selected…" Command="{Binding DeleteCommand}" IsEnabled="{Binding HasSelection}" Margin="8,0,0,0" />
+                        <Button DockPanel.Dock="Right" Content="Show selected in Claude Desktop…" Command="{Binding ShowSelectedCommand}" IsEnabled="{Binding HasSelection}" Margin="8,0,0,0" />
+                        <Button DockPanel.Dock="Right" Content="Clear" Command="{Binding ClearCommand}" IsEnabled="{Binding HasSelection}" Margin="8,0,0,0" />
+                        <Button DockPanel.Dock="Right" Content="Tick all shown" Command="{Binding SelectShownCommand}" />
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Summary}" Classes="muted" FontSize="12" />
+                            <TextBlock Text="{Binding SelectionText}" Classes="muted" FontSize="12" />
+                        </StackPanel>
+                    </DockPanel>
+                </Grid>
+            </TabItem>
+
+            <TabItem Header="Storage">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,10,0,0">
+                    <ItemsControl ItemsSource="{Binding Storage}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="0,3" ColumnDefinitions="*,230,90">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" Margin="0,12,0,0"
+                                                   IsVisible="{Binding IsHeading}" />
+                                        <TextBlock Text="{Binding Name}" Margin="16,0,0,0" IsVisible="{Binding IsItem}" />
+                                        <TextBlock Text="{Binding Detail}" Classes="muted" FontSize="12" Margin="16,0,0,0" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                    <Border Grid.Column="1" Height="8" CornerRadius="4" Background="#2F8F6B" HorizontalAlignment="Left"
+                                            VerticalAlignment="Bottom" Margin="0,0,0,6" Width="{Binding BarWidth}" />
+                                    <TextBlock Grid.Column="2" Text="{Binding Size}" TextAlignment="Right" VerticalAlignment="Bottom" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </TabItem>
+
+            <TabItem Header="Projects">
+                <DockPanel Margin="0,10,0,0">
+                    <TextBlock DockPanel.Dock="Top" Classes="muted" Margin="0,0,0,8"
+                               Text="Claude works per folder, so one project is often many folders: the repository, its sub-folders and every worktree. They are grouped for you. Rename a project, or type another project name next to a folder to move it (a new name makes a new project). Nothing on disk changes." />
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding Groups}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Classes="card" Margin="0,0,0,8">
+                                        <Expander>
+                                            <Expander.Header>
+                                                <DockPanel>
+                                                    <Button DockPanel.Dock="Right" Content="Rename" Command="{Binding Rename}" Margin="8,0,0,0" />
+                                                    <TextBox DockPanel.Dock="Right" Text="{Binding NewName}" MinWidth="160" />
+                                                    <StackPanel Margin="0,0,12,0">
+                                                        <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" />
+                                                        <TextBlock Text="{Binding Detail}" Classes="muted" FontSize="12" />
+                                                    </StackPanel>
+                                                </DockPanel>
+                                            </Expander.Header>
+                                            <ItemsControl ItemsSource="{Binding Folders}" Margin="0,8,0,0">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <DockPanel Margin="0,0,0,6">
+                                                            <Button DockPanel.Dock="Right" Content="Use suggestion" Command="{Binding Reset}" Margin="8,0,0,0"
+                                                                    IsVisible="{Binding IsChanged}" />
+                                                            <ComboBox DockPanel.Dock="Right" IsEditable="True" ItemsSource="{Binding AllGroups}" MinWidth="170"
+                                                                      Text="{Binding Group}" VerticalAlignment="Center" />
+                                                            <StackPanel Margin="0,0,12,0">
+                                                                <TextBlock Text="{Binding Path}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Path}" />
+                                                                <TextBlock Text="{Binding Detail}" Classes="muted" FontSize="12" />
+                                                            </StackPanel>
+                                                        </DockPanel>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </Expander>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </DockPanel>
+            </TabItem>
+        </TabControl>
+
+        <DockPanel Grid.Row="2" Margin="0,12,0,0">
+            <Button DockPanel.Dock="Right" Content="Close" IsCancel="True" MinWidth="90" Click="OnClose" HorizontalContentAlignment="Center" />
+            <TextBlock Text="{Binding BusyText}" Classes="muted" VerticalAlignment="Center"
+                       IsVisible="{Binding IsBusy}" />
+        </DockPanel>
+    </Grid>
+</Window>
