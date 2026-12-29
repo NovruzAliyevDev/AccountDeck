@@ -219,11 +219,11 @@ public sealed class DeckService
                 try { _host.DeleteFolder(staging); }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException)
                 {
-                    Log($"Deleted {found} conversation(s), but the Recycle Bin could not take them. They are in {staging}.", error: true);
+                    Log($"Deleted {found} conversation(s), but the {(OperatingSystem.IsMacOS() ? "Trash" : "Recycle Bin")} could not take them. They are in {staging}.", error: true);
                     return Task.CompletedTask;
                 }
             }
-            Log($"Deleted {found} conversation(s). They are in the Recycle Bin.");
+            Log($"Deleted {found} conversation(s). They are in the {(OperatingSystem.IsMacOS() ? "Trash" : "Recycle Bin")}.");
             return Task.CompletedTask;
         });
         return found;

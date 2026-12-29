@@ -54,6 +54,18 @@ public sealed class SectionVM
 
 public sealed record LogVM(string Time, string Message, bool IsError);
 
+public sealed class SpaceVM
+{
+    public required string Id { get; init; }
+    public required string Name { get; init; }
+    public string Detail { get; init; } = "";
+    public bool IsActive { get; init; }
+    public bool CanSwitch => !IsActive;
+    public required ICommand Switch { get; init; }
+
+    public string Signature => $"{Id}|{Name}|{Detail}|{IsActive}";
+}
+
 /// <summary>The macOS port of the Windows app's view model: same behaviour, macOS wording and system calls.</summary>
 public sealed class MainViewModel : INotifyPropertyChanged
 {
@@ -78,10 +90,19 @@ public sealed class MainViewModel : INotifyPropertyChanged
             Directory.CreateDirectory(dir);
             Process.Start(new ProcessStartInfo("/usr/bin/open", [dir]) { UseShellExecute = false })?.Dispose();
         });
+        SetUpSpacesCommand = new RelayCommand(() => _ = OpenSpacesAsync());
+        TurnOffSpacesCommand = new RelayCommand(() => _ = TurnOffSpacesAsync());
+        HubCommand = new RelayCommand(() => _ = OpenHubAsync());
         _service.Changed += () => Dispatcher.UIThread.Post(Rebuild);
     }
 
     public bool IsDemo { get; }
+    public ObservableCollection<SpaceVM> Spaces { get; } = new();
+    public bool SpacesEnabled { get; private set { Set(ref field, value); Raise(nameof(SpacesOff)); } }
+    public bool SpacesOff => !SpacesEnabled;
+    public ICommand SetUpSpacesCommand { get; }
+    public ICommand TurnOffSpacesCommand { get; }
+    public ICommand HubCommand { get; }
     public ObservableCollection<SectionVM> Sections { get; } = new();
     public ObservableCollection<LogVM> Log { get; } = new();
     public ICommand RefreshCommand { get; }
@@ -187,13 +208,17 @@ public sealed class MainViewModel : INotifyPropertyChanged
         var state = _service.State;
         _desktopRunning = await Task.Run(() => _service.Desktop.IsRunning);
         var sections = new List<SectionVM> { DesktopSection(state), CliSection(state, _service.ClaudeCode), CliSection(state, _service.Codex) };
+        var spaces = state.Spaces.Enabled ? state.Spaces.List.Select(s => SpaceItem(state, s)).ToList() : new List<SpaceVM>();
+        SpacesEnabled = state.Spaces.Enabled;
 
-        var signature = string.Join("#", sections.Select(s => s.Signature));
+        var signature = string.Join("#", sections.Select(s => s.Signature)) + "#" + string.Join(";", spaces.Select(s => s.Signature));
         if (signature != _signature)
         {
             _signature = signature;
             Sections.Clear();
             foreach (var s in sections) Sections.Add(s);
+            Spaces.Clear();
+            foreach (var s in spaces) Spaces.Add(s);
             Rebuilt?.Invoke();
         }
 
@@ -284,6 +309,71 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     private static string? Plan(string? plan) =>
         string.IsNullOrEmpty(plan) ? null : plan.Length <= 4 && plan != "API key" ? char.ToUpper(plan[0]) + plan[1..] + " plan" : plan;
+
+    private SpaceVM SpaceItem(AppState state, Space s)
+    {
+        var accounts = new[] { state.Find(s.DesktopProfileId ?? "")?.Name, state.Find(s.ClaudeCodeProfileId ?? "")?.Name }
+            .Where(n => !string.IsNullOrEmpty(n)).Distinct();
+        return new SpaceVM
+        {
+            Id = s.Id,
+            Name = s.Name,
+            Detail = string.Join(" · ", accounts),
+            IsActive = s.Id == state.Spaces.ActiveId,
+            Switch = new RelayCommand(() => _ = SwitchSpaceAsync(s.Id)),
+        };
+    }
+
+    public async Task SwitchSpaceAsync(string id)
+    {
+        var space = _service.State.Spaces.Find(id);
+        if (space is null || space.Id == _service.State.Spaces.ActiveId) return;
+        var answer = await Dialog.Ask($"Switch to \"{space.Name}\"",
+            "Claude Desktop will quit, your conversations and files for this space are brought in, the accounts are switched, and Claude Desktop opens again.\n\n" +
+            "Close any Claude Code terminals first. Anything Claude Desktop is working on right now will be stopped.", "Switch");
+        if (answer is null) return;
+        await Run($"Switching to {space.Name}…", () => _service.SwitchSpaceAsync(id));
+    }
+
+    private async Task OpenSpacesAsync()
+    {
+        var owner = Dialog.Owner();
+        if (owner is null) return;
+        var vm = new SpacesViewModel(_service);
+        var win = new SpacesWindow(vm);
+        if (!await win.ShowDialog(owner)) return;
+        if (vm.IsSetup)
+        {
+            await Run("Sorting your conversations into spaces…", async () =>
+            {
+                var backup = await _service.SetUpSpacesAsync(vm.BuildPlan());
+                await Dialog.Ask("Spaces are ready",
+                    $"\"{_service.State.Spaces.Active?.Name}\" is in use now. Switch spaces at the top of the Accounts tab or from the menu bar icon.\n\n" +
+                    $"CLAUDE.md and your prompt history were backed up to:\n{backup}", "OK", showCancel: false);
+            });
+        }
+        else
+        {
+            await Run("Saving…", vm.SaveEditsAsync);
+        }
+    }
+
+    public async Task OpenHubAsync()
+    {
+        var owner = Dialog.Owner();
+        if (owner is null) return;
+        await new HubWindow(new HubViewModel(_service)).ShowDialog(owner);
+    }
+
+    private async Task TurnOffSpacesAsync()
+    {
+        var answer = await Dialog.Ask("Turn off spaces?",
+            "Every space's conversations, file history and prompt history are put back together in one place. Instructions that belonged to one space become shared again.\n\n" +
+            "Anything that would overwrite something (for example each space's own copy of settings) stays in Account Deck's data folder and is listed in the Activity tab.",
+            "Turn off");
+        if (answer is null) return;
+        await Run("Putting everything back together…", _service.TurnOffSpacesAsync);
+    }
 
     public async void SwitchTo(string id)
     {

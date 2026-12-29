@@ -1,0 +1,244 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="AccountDeck.Mac.SpacesWindow"
+        Title="Account Deck - Spaces" Width="900" Height="680" MinWidth="720" MinHeight="520"
+        Background="{DynamicResource PageBrush}"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False">
+    <Grid Margin="24,18,24,18" RowDefinitions="Auto,*,Auto">
+        <StackPanel>
+            <TextBlock Text="{Binding StepText}" Classes="muted" FontSize="12" />
+            <TextBlock Text="{Binding Heading}" FontSize="22" FontWeight="SemiBold" Margin="0,2,0,0" />
+            <TextBlock Text="{Binding Intro}" Classes="muted" Margin="0,6,0,12" />
+        </StackPanel>
+
+        <!-- Step 1: spaces and their accounts -->
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" IsVisible="{Binding IsStep1}">
+            <StackPanel>
+                <ItemsControl ItemsSource="{Binding SpaceRows}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Classes="card" Margin="0,0,0,8">
+                                <Grid ColumnDefinitions="180,*,*,Auto">
+                                    <StackPanel>
+                                        <TextBlock Text="Name" Classes="muted" FontSize="12" />
+                                        <TextBox Text="{Binding Name}" Margin="0,4,12,0" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1">
+                                        <TextBlock Text="Claude Desktop account" Classes="muted" FontSize="12" />
+                                        <ComboBox ItemsSource="{Binding DesktopChoices}" SelectedItem="{Binding Desktop}" Margin="0,4,12,0">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding Label}" />
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="Claude Code account" Classes="muted" FontSize="12" />
+                                        <ComboBox ItemsSource="{Binding CodeChoices}" SelectedItem="{Binding Code}" Margin="0,4,12,0">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding Label}" />
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                    </StackPanel>
+                                    <RadioButton Grid.Column="3" Content="In use now" IsChecked="{Binding IsLive}"
+                                                 VerticalAlignment="Bottom" Margin="0,0,0,4"
+                                                 GroupName="live" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Button Content="Add a space" Command="{Binding AddSpaceCommand}" HorizontalAlignment="Left"
+                        IsVisible="{Binding IsSetup}" />
+
+                <StackPanel IsVisible="{Binding IsSetup}" Margin="0,24,0,0">
+                    <TextBlock Text="Pre-sort my instructions (optional)" FontSize="16" FontWeight="SemiBold" />
+                    <TextBlock Classes="muted" FontSize="12" Text="Hover over a name to see where it was found." />
+                    <TextBlock Classes="muted" Margin="0,4,0,8"
+                               Text="These names were found in your instructions and skills; the number is how many items mention each one. Tick the names that belong to one side, such as your company, its products and tools. On the next page, every item that mentions a ticked name starts on the space you pick below, and everything else starts as shared. You can still change each item there. Tick nothing to start with everything shared." />
+                    <ItemsControl ItemsSource="{Binding Names}" IsVisible="{Binding HasNames}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <CheckBox Content="{Binding Label}" IsChecked="{Binding IsChecked}" ToolTip.Tip="{Binding Where}" Margin="0,0,18,4" MinWidth="150" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Classes="muted" Text="No names were found in your instructions; everything starts as shared."
+                               IsVisible="{Binding NoNames}" />
+                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0" Spacing="10">
+                        <TextBlock Text="Items that mention a ticked name start on" VerticalAlignment="Center" />
+                        <ComboBox ItemsSource="{Binding SpaceOptions}" SelectedItem="{Binding WorkSpace}" MinWidth="140">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Label}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </StackPanel>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Step 2: item by item -->
+        <Grid Grid.Row="1" IsVisible="{Binding IsStep2}" ColumnDefinitions="3*,2*">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,12,0">
+                <StackPanel>
+                    <ItemsControl ItemsSource="{Binding Groups}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="0,0,0,16">
+                                    <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,6" />
+                                    <ItemsControl ItemsSource="{Binding Rows}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Classes="card" Margin="0,0,0,6" Padding="12,8" Cursor="Hand"
+                                                        PointerPressed="OnRowClicked">
+                                                    <DockPanel>
+                                                        <ComboBox DockPanel.Dock="Right" ItemsSource="{Binding Options}"
+                                                                  SelectedItem="{Binding Selected}" MinWidth="170" VerticalAlignment="Center">
+                                                            <ComboBox.ItemTemplate>
+                                                                <DataTemplate>
+                                                                    <TextBlock Text="{Binding Label}" />
+                                                                </DataTemplate>
+                                                            </ComboBox.ItemTemplate>
+                                                        </ComboBox>
+                                                        <StackPanel Margin="0,0,12,0">
+                                                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                            <TextBlock Text="{Binding Help}" Classes="muted" FontSize="12" TextTrimming="CharacterEllipsis"
+                                                                       TextWrapping="NoWrap" />
+                                                        </StackPanel>
+                                                    </DockPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Border Classes="card" Opacity="0.75">
+                        <StackPanel>
+                            <TextBlock Text="Always separate" FontWeight="SemiBold" />
+                            <TextBlock Classes="muted" FontSize="12"
+                                       Text="Conversations, file history, project memory and prompt history. These never mix." />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+            <Border Grid.Column="1" Classes="card">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Text="{Binding PreviewTitle}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,8" />
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <TextBlock Text="{Binding PreviewText}" TextWrapping="Wrap" FontFamily="Menlo, Monaco, monospace" FontSize="12" />
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+        </Grid>
+
+        <!-- Step 3: projects -->
+        <Grid Grid.Row="1" IsVisible="{Binding IsStep3}" RowDefinitions="Auto,*">
+            <Border Classes="card" Margin="0,0,0,10">
+                <StackPanel>
+                    <TextBlock Text="Rules" FontWeight="SemiBold" />
+                    <ItemsControl ItemsSource="{Binding Rules}" Margin="0,6,0,0">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,6" Spacing="8">
+                                    <TextBlock Text="Folders under" VerticalAlignment="Center" />
+                                    <TextBox Text="{Binding Prefix}" Width="300" ToolTip.Tip="For example /Users/you/Personal" />
+                                    <TextBlock Text="go to" VerticalAlignment="Center" />
+                                    <ComboBox ItemsSource="{Binding Options}" SelectedItem="{Binding Selected}" MinWidth="140">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding Label}" />
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Content="Add a rule" Command="{Binding AddRuleCommand}" />
+                        <Button Content="Apply rules to the list" Command="{Binding ApplyRulesCommand}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                <ItemsControl ItemsSource="{Binding Projects}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Classes="card" Margin="0,0,0,6" Padding="12,8">
+                                <StackPanel>
+                                    <DockPanel>
+                                        <ComboBox DockPanel.Dock="Right" ItemsSource="{Binding Options}"
+                                                  SelectedItem="{Binding Selected}" MinWidth="150" VerticalAlignment="Center">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding Label}" />
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                        <StackPanel Margin="0,0,12,0">
+                                            <TextBlock Text="{Binding Path}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Path}" />
+                                            <TextBlock Text="{Binding Detail}" Classes="muted" FontSize="12" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <Expander Header="{Binding ExpandText}" IsExpanded="{Binding IsExpanded}" Margin="0,6,0,0">
+                                        <ItemsControl ItemsSource="{Binding Conversations}" Margin="0,6,0,0">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Grid Margin="0,0,0,6" ColumnDefinitions="100,*,Auto">
+                                                        <TextBlock Text="{Binding Date}" Classes="muted" FontSize="12" />
+                                                        <StackPanel Grid.Column="1">
+                                                            <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+                                                            <TextBlock Text="{Binding Detail}" Classes="muted" FontSize="12"
+                                                                       IsVisible="{Binding HasDetail}" />
+                                                        </StackPanel>
+                                                        <ComboBox Grid.Column="2" ItemsSource="{Binding Options}"
+                                                                  SelectedItem="{Binding Selected}" MinWidth="150" VerticalAlignment="Top" Margin="12,0,0,0"
+                                                                  ToolTip.Tip="Pick a space for this conversation if it does not belong with the rest of the project">
+                                                            <ComboBox.ItemTemplate>
+                                                                <DataTemplate>
+                                                                    <TextBlock Text="{Binding Label}" />
+                                                                </DataTemplate>
+                                                            </ComboBox.ItemTemplate>
+                                                        </ComboBox>
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </Expander>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Grid>
+
+        <!-- Step 4: summary -->
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" IsVisible="{Binding IsStep4}">
+            <Border Classes="card">
+                <TextBlock Text="{Binding Summary}" TextWrapping="Wrap" LineHeight="22" />
+            </Border>
+        </ScrollViewer>
+
+        <DockPanel Grid.Row="2" Margin="0,14,0,0">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+                <Button Content="Cancel" MinWidth="88" Click="OnCancel" IsCancel="True" HorizontalContentAlignment="Center" />
+                <Button Content="Back" Click="OnBack" MinWidth="88" IsEnabled="{Binding CanBack}" HorizontalContentAlignment="Center" />
+                <Button Content="{Binding NextText}" Click="OnNext" MinWidth="88" Classes="accent" HorizontalContentAlignment="Center" />
+            </StackPanel>
+        </DockPanel>
+    </Grid>
+</Window>
